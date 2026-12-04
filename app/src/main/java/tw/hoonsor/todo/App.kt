@@ -85,9 +85,14 @@ object Graph {
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        // APP 內 Log（設定 › 問題排查紀錄 可匯出給 AI 排查）；最先初始化，後面出錯才記得到
+        tw.hoonsor.log.HLog.init(this, if (packageName.endsWith(".lab")) "Todo-LAB" else "Todo")
+        tw.hoonsor.backup.AutoBackup.logger = tw.hoonsor.backup.AutoBackup.Logger { msg -> tw.hoonsor.log.HLog.i("Backup", msg) }
         Graph.init(this)
         Reminders.createChannel(this)
         SyncWorker.schedulePeriodic(this)
+        // 每日自動備份（開著才排，已排好不重排）
+        runCatching { tw.hoonsor.backup.AutoBackup.ensureScheduled(this) }
         // 前景時連 Realtime 並同步一次；背景時斷線（省電，背景交給 WorkManager）
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {

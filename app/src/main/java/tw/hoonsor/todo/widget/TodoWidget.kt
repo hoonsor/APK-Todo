@@ -206,11 +206,13 @@ class TodoWidget : GlanceAppWidget() {
             Graph.scope.launch {
                 runCatching {
                     val manager = GlanceAppWidgetManager(context)
-                    manager.getGlanceIds(TodoWidget::class.java).forEach { id ->
+                    val ids = manager.getGlanceIds(TodoWidget::class.java)
+                    ids.forEach { id ->
                         updateAppWidgetState(context, id) { it[VERSION] = System.nanoTime() }
                         TodoWidget().update(context, id)
                     }
-                }
+                    if (ids.isNotEmpty()) tw.hoonsor.log.HLog.d("Widget", "更新 ${ids.size} 個小工具")
+                }.onFailure { tw.hoonsor.log.HLog.e("Widget", "更新小工具失敗", it) }
             }
         }
 
@@ -243,6 +245,7 @@ internal fun widgetDueLabel(t: TaskEntity, today: LocalDate, accent: Color): Pai
 class CompleteAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[TASK] ?: return
+        tw.hoonsor.log.HLog.i("Widget", "小工具打勾 ${id.take(8)}")
         Graph.repo.setCompleted(id, true)
     }
 
@@ -266,7 +269,8 @@ class StarAction : ActionCallback {
 /** 重新整理：立即和 Supabase 同步一次（沒登入或斷網時只重讀本機） */
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        if (Graph.api.signedIn) runCatching { Graph.sync.sync() }
+        tw.hoonsor.log.HLog.i("Widget", "小工具按重新整理")
+        if (Graph.api.signedIn) runCatching { Graph.sync.sync() }.onFailure { tw.hoonsor.log.HLog.e("Widget", "小工具同步失敗", it) }
         TodoWidget.refresh(context)
     }
 }

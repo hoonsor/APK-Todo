@@ -136,6 +136,10 @@ interface TodoDao {
     @Query("SELECT * FROM steps WHERE deletedAt IS NULL")
     fun allStepsFlow(): Flow<List<StepEntity>>
 
+    /** 自動備份用：全部沒刪除的步驟 */
+    @Query("SELECT * FROM steps WHERE deletedAt IS NULL")
+    suspend fun allSteps(): List<StepEntity>
+
     @Query("SELECT * FROM steps WHERE id = :id")
     suspend fun step(id: String): StepEntity?
 

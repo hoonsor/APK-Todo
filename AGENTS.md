@@ -48,6 +48,16 @@ app/src/main/java/
    └─ ui/               AppState（導覽、復原）、各畫面、Icons（手繪）、theme（唯一色票）
 ```
 
+## 共用模組（hoonsor-kit，勿直接改，改模組庫 `D:\01-Project\44-共用模組庫`）
+- `tw/hoonsor/backup/`（android-auto-backup 1.1.0）：每日自動備份、自選資料夾。來源 `data/TodoBackup.kt` 的 `TodoBackupSource`（appName `Todo`／`Todo-LAB`、json）；格式是 Supabase 列（`Mapping.*Row`）依 id 排序、不寫匯出時間、不放 `serverUpdatedAt`（輸出可重現，TodoBackupTest 驗）。還原是 `Repository.restoreBackup`：只補回沒有或已刪除的，不覆寫
+- `tw/hoonsor/log/`（android-logkit 1.0.0）：`App.onCreate` 第一行 `HLog.init`（`Todo`／`Todo-LAB`），設定頁 `ui/BackupLogCards.kt` 的 `LogCard`
+
+## Log 規則（android-logkit）
+- 用 `HLog.i/w/e(tag, msg[, e])`，不要用 `android.util.Log`（HLog 會鏡像到 logcat，標籤 `H/<tag>`）
+- **不記使用者內容**：待辦標題、備註、步驟、清單名稱、Email 不進 Log；待辦只記 `id.take(8)`
+- 現有記錄點：`reminder/Reminders.kt`（重排提醒筆數與 id＠時間、精準鬧鐘權限不足、ReminderReceiver 收到觸發／完成／延後、通知沒權限或被關、顯示通知、例外、開機重排）、`sync/SyncEngine.kt`（同步成功送出幾筆、失敗原因、推送失敗、重複待辦衝突、SyncWorker 背景同步、Realtime 失敗）、`sync/Supabase.kt`（HTTP 錯誤只記方法＋路徑不含查詢、連不上、refresh token 失效自動登出）、`agent/TodoAgent.kt`（execute 動作名、dryRun、結果碼）、`widget/TodoWidget.kt`（更新、打勾、重新整理、失敗）、`ui/BackupLogCards.kt`（補回結果）
+- 新增排程、背景工作、網路呼叫時照同樣方式補記錄點
+
 ## 關鍵設計決策（＋原因）
 - **Supabase 是唯一來源，Obsidian 只看**：倬要 To Do 式的小工具、提醒、語音打勾，都是「改一筆的一個欄位」，資料庫天生適合；Git＋MD 會一直合併衝突（2026-10-24 與倬討論後決定）
 - **只送改過的欄位（PATCH）**：兩端同時改同一筆的不同欄位都能保留；`updated_at` 由伺服器觸發器設定，不信手機時鐘

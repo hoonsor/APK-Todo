@@ -1,7 +1,7 @@
 package tw.hoonsor.todo.sync
 
 import android.content.Context
-import android.util.Log
+import tw.hoonsor.log.HLog
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -57,15 +57,17 @@ class SyncEngine(
     suspend fun sync(): SyncStatus = lock.withLock {
         if (!api.signedIn) return SyncStatus.SignedOut.also { _status.value = it }
         _status.value = SyncStatus.Running
+        val started = System.currentTimeMillis()
         val result = try {
-            push()
+            val pushed = push()
             val changed = pull()
+            HLog.i(TAG, "同步成功：送出 $pushed 筆修改，${if (changed) "收到雲端變更" else "雲端沒有新變更"}（${System.currentTimeMillis() - started} ms）")
             afterPull(changed)
             settings.lastSyncAt = System.currentTimeMillis()
             settings.lastSyncError = null
             SyncStatus.Ok(settings.lastSyncAt)
         } catch (e: ApiException) {
-            Log.w(TAG, "sync failed", e)
+            HLog.w(TAG, "同步失敗（API）：notMember=${e.notMember}、signedIn=${api.signedIn}", e)
             settings.lastSyncError = e.message
             when {
                 e.notMember -> SyncStatus.NotMember
@@ -73,7 +75,7 @@ class SyncEngine(
                 else -> SyncStatus.Failed(e.message ?: "同步失敗")
             }
         } catch (e: Exception) {
-            Log.w(TAG, "sync failed", e)
+            HLog.w(TAG, "同步失敗（${e.javaClass.simpleName}，可能是沒網路）", e)
             settings.lastSyncError = e.message
             SyncStatus.Failed("${e.javaClass.simpleName}：${e.message}")
         }
@@ -81,24 +83,29 @@ class SyncEngine(
         result
     }
 
-    private suspend fun push() {
+    /** 回傳送出幾筆 */
+    private suspend fun push(): Int {
+        var count = 0
         while (true) {
             val batch = dao.pending()
-            if (batch.isEmpty()) return
+            if (batch.isEmpty()) return count
             for (op in batch) {
                 try {
                     val body = JSONObject(op.payload)
                     if (op.op == "insert") api.insert(op.tableName, body) else api.update(op.tableName, op.rowId, body)
                     dao.done(op.seq)
+                    count++
                 } catch (e: ApiException) {
                     if (e.conflict && op.tableName == Mapping.TASKS && op.op == "insert" && JSONObject(op.payload).optString("repeat_root").isNotBlank()) {
                         // 重複待辦的下一筆已由另一端建立（唯一索引擋下）：丟掉本機這筆
+                        HLog.i(TAG, "重複待辦下一筆已由另一端建立，丟掉本機 ${op.rowId.take(8)}")
                         dao.dropFor(op.rowId)
                         dao.hardDeleteSteps(op.rowId)
                         dao.hardDeleteTask(op.rowId)
                         continue
                     }
                     dao.failed(op.seq, e.message ?: "")
+                    HLog.w(TAG, "推送失敗 ${op.op} ${op.tableName} ${op.rowId.take(8)}（第 ${op.attempts + 1} 次）")
                     throw e
                 }
             }
@@ -145,9 +152,15 @@ class SyncEngine(
 
 /** WorkManager：每 15 分鐘＋本機修改後立即同步（有網路才跑） */
 class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
-    override suspend fun doWork(): Result = when (Graph.sync.sync()) {
-        is SyncStatus.Failed -> if (runAttemptCount < 5) Result.retry() else Result.failure()
-        else -> Result.success()
+    override suspend fun doWork(): Result {
+        HLog.i("SyncWorker", "背景同步開始（第 ${runAttemptCount + 1} 次嘗試）")
+        return when (val s = Graph.sync.sync()) {
+            is SyncStatus.Failed -> {
+                HLog.w("SyncWorker", "背景同步失敗：${s.message}；" + if (runAttemptCount < 5) "稍後重試" else "放棄這次")
+                if (runAttemptCount < 5) Result.retry() else Result.failure()
+            }
+            else -> Result.success()
+        }
     }
 
     companion object {
@@ -184,7 +197,7 @@ class RealtimeClient(private val api: Supabase, private val scope: CoroutineScop
     fun start() {
         if (socket != null || !api.signedIn) return
         scope.launch {
-            val token = runCatching { api.accessToken() }.getOrNull() ?: return@launch
+            val token = runCatching { api.accessToken() }.onFailure { HLog.w("Realtime", "取得權杖失敗，不連 Realtime", it) }.getOrNull() ?: return@launch
             val wsUrl = api.baseUrl.replaceFirst("https://", "wss://") + "/realtime/v1/websocket?apikey=${api.enc(api.apiKey)}&vsn=1.0.0"
             socket = api.http.newWebSocket(Request.Builder().url(wsUrl).build(), object : WebSocketListener() {
                 override fun onOpen(webSocket: WebSocket, response: Response) {
@@ -207,7 +220,7 @@ class RealtimeClient(private val api: Supabase, private val scope: CoroutineScop
                 }
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                    Log.w("Realtime", "failed: ${t.message}")
+                    HLog.w("Realtime", "連線失敗：${t.javaClass.simpleName} ${t.message}（HTTP ${response?.code}）")
                     stop()
                 }
 

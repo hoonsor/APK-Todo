@@ -95,7 +95,20 @@ class AgentProvider : HoonsorAgentProvider() {
         return JSONObject().put("ok", issues.length() == 0).put("issues", issues)
     }
 
-    override fun execute(request: AgentRequest): JSONObject = runBlocking {
+    override fun execute(request: AgentRequest): JSONObject {
+        val result = try {
+            executeInner(request)
+        } catch (e: Exception) {
+            tw.hoonsor.log.HLog.e("Agent", "execute ${request.action} 例外", e)
+            throw e
+        }
+        // 只記動作名、dryRun 與結果碼，不記參數（待辦標題是使用者內容）
+        val code = if (result.optBoolean("ok")) "ok" else result.optJSONObject("error")?.optString("code") ?: "error"
+        tw.hoonsor.log.HLog.i("Agent", "execute ${request.action}${if (request.dryRun) "（dryRun）" else ""} → $code")
+        return result
+    }
+
+    private fun executeInner(request: AgentRequest): JSONObject = runBlocking {
         if (!Graph.api.signedIn) return@runBlocking HoonsorAgent.fail(HoonsorAgent.PERMISSION_DENIED, "待辦 APP 還沒登入，請先打開 APP 登入")
         val p = request.params
         when (request.action) {

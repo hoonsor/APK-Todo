@@ -168,6 +168,8 @@ fun SettingsScreen(state: AppState) {
                     }
                 }
             }
+            AutoBackupCard()
+            LogCard()
             AgentBench()
             UpdateCard()
             Text("版本 v${BuildConfig.VERSION_NAME}", color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))

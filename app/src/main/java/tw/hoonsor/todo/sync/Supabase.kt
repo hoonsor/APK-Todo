@@ -88,7 +88,10 @@ class Supabase(private val vault: KeyVault) {
         val r = try {
             call("POST", "/auth/v1/token?grant_type=refresh_token", JSONObject().put("refresh_token", s.refreshToken), auth = false)
         } catch (e: ApiException) {
-            if (e.code in 400..499) signOut() // refresh token 失效：要重新登入
+            if (e.code in 400..499) {
+                tw.hoonsor.log.HLog.w("Supabase", "refresh token 失效（HTTP ${e.code}），自動登出，要重新登入")
+                signOut() // refresh token 失效：要重新登入
+            }
             throw e
         }
         save(JSONObject(r)).accessToken
@@ -122,13 +125,18 @@ class Supabase(private val vault: KeyVault) {
             val (code, text) = try {
                 http.newCall(req).execute().use { it.code to (it.body?.string().orEmpty()) }
             } catch (e: IOException) {
+                tw.hoonsor.log.HLog.w("Supabase", "$method ${path.substringBefore('?')} 連不上伺服器：${e.javaClass.simpleName} ${e.message}")
                 throw ApiException(0, "連不上伺服器（${e.message}）")
             }
             if (code == 401 && auth && !retried) {
                 accessToken(force = true)
                 return@withContext call(method, path, body, auth, prefer, retried = true)
             }
-            if (code !in 200..299) throw ApiException(code, errorText(code, text))
+            if (code !in 200..299) {
+                // 只記路徑（不含查詢字串）與錯誤摘要，不記權杖與內容
+                tw.hoonsor.log.HLog.w("Supabase", "$method ${path.substringBefore('?')} → HTTP $code：${errorText(code, text).take(200)}")
+                throw ApiException(code, errorText(code, text))
+            }
             text
         }
 

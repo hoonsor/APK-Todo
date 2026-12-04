@@ -236,6 +236,68 @@ class Repository(
 
     suspend fun deleteStep(id: String) = updateStep(id) { it.copy(deletedAt = now()) }
 
+    // ================= 從備份檔補回 =================
+
+    /**
+     * 從備份檔「補回」：只加回本機沒有或已刪除的清單、待辦、步驟，已存在的不覆寫（雲端是唯一來源，
+     * 備份可能比雲端舊）。補回的資料走 outbox 同步到雲端。補回的清單一律不是預設清單（雲端每人只能一個預設）。
+     */
+    suspend fun restoreBackup(d: TodoBackup.Data): TodoBackup.RestoreResult {
+        var lists = 0; var tasks = 0; var steps = 0; var skipped = 0
+        val affected = mutableListOf<String>()
+        write({ affected }) {
+            for (l in d.lists) {
+                val cur = dao.list(l.id)
+                when {
+                    cur == null -> {
+                        val e = l.copy(isDefault = false, deletedAt = null, serverUpdatedAt = null)
+                        dao.upsertList(e)
+                        queueInsert(Mapping.LISTS, e.id, Mapping.listRow(e))
+                        lists++
+                    }
+                    cur.deletedAt != null -> {
+                        dao.upsertList(cur.copy(deletedAt = null))
+                        queueUpdate(Mapping.LISTS, cur.id, Mapping.listDiff(cur, cur.copy(deletedAt = null)))
+                        lists++
+                    }
+                }
+            }
+            for (t in d.tasks) {
+                val list = dao.list(t.listId)
+                if (list == null || list.deletedAt != null) { skipped++; continue }
+                val cur = dao.task(t.id)
+                when {
+                    cur == null -> {
+                        val e = t.copy(deletedAt = null, serverUpdatedAt = null)
+                        dao.upsertTask(e)
+                        queueInsert(Mapping.TASKS, e.id, Mapping.taskRow(e))
+                        affected += e.id; tasks++
+                    }
+                    cur.deletedAt != null -> { restoreTaskRow(cur.id); affected += cur.id; tasks++ }
+                }
+            }
+            for (st in d.steps) {
+                val task = dao.task(st.taskId)
+                if (task == null || task.deletedAt != null) { skipped++; continue }
+                val cur = dao.step(st.id)
+                when {
+                    cur == null -> {
+                        val e = st.copy(deletedAt = null, serverUpdatedAt = null)
+                        dao.upsertStep(e)
+                        queueInsert(Mapping.STEPS, e.id, Mapping.stepRow(e))
+                        steps++
+                    }
+                    cur.deletedAt != null -> {
+                        dao.upsertStep(cur.copy(deletedAt = null))
+                        queueUpdate(Mapping.STEPS, cur.id, Mapping.stepDiff(cur, cur.copy(deletedAt = null)))
+                        steps++
+                    }
+                }
+            }
+        }
+        return TodoBackup.RestoreResult(lists, tasks, steps, skipped)
+    }
+
     // ================= 登出 =================
 
     suspend fun wipeLocal() = withContext(Dispatchers.IO) {

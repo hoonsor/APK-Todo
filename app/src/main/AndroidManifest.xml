@@ -72,6 +72,20 @@
         <!-- App 內更新（從鬧鐘 APP 複製的模組） -->
         <receiver android:name=".update.UpdateInstallReceiver" android:exported="false" />
 
+        <!-- 每日自動備份（hoonsor-kit android-auto-backup）：寫到 Documents/HoonsorBackup/Todo/（或自選資料夾），Dropsync 同步到 Dropbox -->
+        <meta-data android:name="tw.hoonsor.backup.SOURCE" android:value="tw.hoonsor.todo.data.TodoBackupSource" />
+        <service
+            android:name="tw.hoonsor.backup.BackupJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- android-logkit：匯出 Log 的唯讀分享（只開放 cache/hlog-export/ 的匯出檔） -->
+        <provider
+            android:name="tw.hoonsor.log.HLogProvider"
+            android:authorities="${applicationId}.hlog"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <!-- Agent API：語音總控用來新增、查詢、完成待辦 -->
         <provider
             android:name=".agent.AgentProvider"

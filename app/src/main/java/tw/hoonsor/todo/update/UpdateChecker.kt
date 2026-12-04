@@ -1,7 +1,7 @@
 package tw.hoonsor.todo.update
 
 import android.content.Context
-import android.util.Log
+import tw.hoonsor.log.HLog
 import tw.hoonsor.todo.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -48,7 +48,7 @@ object UpdateChecker {
                 ?: return@withContext CheckResult.Failed("最新版沒有可下載的 APK")
             if (VersionCompare.isNewer(release.tag, currentVersion)) CheckResult.Available(release) else CheckResult.UpToDate
         } catch (e: Exception) {
-            Log.w(TAG, "檢查更新失敗", e)
+            HLog.w(TAG, "檢查更新失敗", e)
             CheckResult.Failed(e.message ?: e.javaClass.simpleName)
         }
     }
