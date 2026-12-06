@@ -73,7 +73,7 @@ object TodoAgentCatalog {
             listOf("交人事月報那件做完了", "把買牛奶打勾", "取消剛剛那件的完成"),
         ),
         HoonsorAgent.action(
-            "log_upload", "傳 Log 給 Claude",
+            "log_upload", "上傳 Log",
             "把待辦事項的問題排查紀錄（Log）存到備份資料夾，Dropsync 同步後電腦上的 Claude 就能直接讀。",
             "reversible", obj(),
             listOf("把待辦事項的 Log 傳上去", "待辦事項剛剛怪怪的，把紀錄傳給電腦", "上傳待辦事項的 Log"),
