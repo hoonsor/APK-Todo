@@ -73,6 +73,12 @@ object TodoAgentCatalog {
             listOf("交人事月報那件做完了", "把買牛奶打勾", "取消剛剛那件的完成"),
         ),
         HoonsorAgent.action(
+            "log_upload", "傳 Log 給 Claude",
+            "把待辦事項的問題排查紀錄（Log）存到備份資料夾，Dropsync 同步後電腦上的 Claude 就能直接讀。",
+            "reversible", obj(),
+            listOf("把待辦事項的 Log 傳上去", "待辦事項剛剛怪怪的，把紀錄傳給電腦", "上傳待辦事項的 Log"),
+        ),
+        HoonsorAgent.action(
             "todo_delete", "刪除待辦", "刪除一筆待辦。一律先確認。", "destructive",
             obj("id" to s("待辦 id"), required = listOf("id")),
             emptyList(),
@@ -95,6 +101,9 @@ class AgentProvider : HoonsorAgentProvider() {
         return JSONObject().put("ok", issues.length() == 0).put("issues", issues)
     }
 
+    override fun timeoutMs(action: String): Long =
+        if (action == "log_upload") 15_000L else HoonsorAgent.DEFAULT_TIMEOUT_MS
+
     override fun execute(request: AgentRequest): JSONObject {
         val result = try {
             executeInner(request)
@@ -108,7 +117,16 @@ class AgentProvider : HoonsorAgentProvider() {
         return result
     }
 
+    /** execute 已在 SDK 背景執行緒，直接同步上傳；不需登入（Log 不含待辦內容） */
+    private fun logUpload(): JSONObject = try {
+        val name = tw.hoonsor.log.HLog.upload(context!!.applicationContext, tw.hoonsor.log.HLog.REASON_VOICE)
+        HoonsorAgent.ok("已經把待辦事項的 Log 傳上去了，Dropsync 同步後電腦就看得到。", JSONObject().put("file", name))
+    } catch (e: Exception) {
+        HoonsorAgent.fail(HoonsorAgent.INTERNAL, "Log 上傳失敗：${e.message ?: e.javaClass.simpleName}")
+    }
+
     private fun executeInner(request: AgentRequest): JSONObject = runBlocking {
+        if (request.action == "log_upload") return@runBlocking logUpload()
         if (!Graph.api.signedIn) return@runBlocking HoonsorAgent.fail(HoonsorAgent.PERMISSION_DENIED, "待辦 APP 還沒登入，請先打開 APP 登入")
         val p = request.params
         when (request.action) {

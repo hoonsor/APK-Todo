@@ -1,6 +1,6 @@
 # PROJECT_STATUS — 待辦事項（APK-Todo）
 
-- 目前版本：v0.2.0（每日自動備份＋自選資料夾＋問題排查紀錄；分支 feat/logkit-backup，尚未合併、尚未發版）；v0.1.3 程式已 commit，尚未推 tag；v0.1.2 已推 tag
+- 目前版本：v0.3.0（傳給 Claude＋語音動作 log_upload，分支 feat/log-upload，未合併未發版）；v0.2.0（每日自動備份＋自選資料夾＋問題排查紀錄；分支 feat/logkit-backup，尚未合併、尚未發版）；v0.1.3 程式已 commit，尚未推 tag；v0.1.2 已推 tag
 - 程式碼：`D:\dev\APK-Todo`；專案資料夾 `D:\01-Project\57-待辦事項`（CODE_LOCATION.txt 指過來）
 - 套件：`tw.hoonsor.todo`（LAB：`tw.hoonsor.todo.lab`）
 - 後端：Supabase 專案 Raphael_Evaluation（`nhjyucwvqdkihklbaleo`，東京），表 `todo_members`、`todo_lists`、`todo_tasks`、`todo_steps`
@@ -38,6 +38,7 @@
 ## 版本歷程
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v0.3.0 | 2026-12-06 | feat/log-upload | android-logkit 升 1.1.0；設定頁「傳給 Claude」（寫進備份資料夾、只留 5 份）、上傳狀態、「自動傳」開關（每天一次＋閃退後）；Agent API 新增 log_upload（共 6 個動作） | 倬要省掉手機匯出→傳電腦→貼給 Claude 的步驟 |
 | v0.2.0 | 2026-12-05 | feat/logkit-backup | 每日自動備份（hoonsor-kit android-auto-backup 1.1.0）：清單、待辦、步驟存 JSON 到 Documents/HoonsorBackup/Todo/ 或自選資料夾，設定頁開關、狀態、立即備份、選擇備份資料夾、改回預設、從備份檔補回（只補沒有或已刪除的，走 outbox 同步）。問題排查紀錄（android-logkit 1.0.0）：提醒排程與觸發、通知、同步、Supabase 錯誤、小工具、Agent API 動作，設定頁分享 Log／存成檔案／清除 | 倬要求每個 APP 都有每日自動備份、備份資料夾可自選，並能一鍵匯出 Log 給 AI 排查 |
 | v0.1.3 | 2026-11-18 | 見 git log | 詳細頁的待辦標題與步驟太長會自動換行（原本單行、超出看不到）；圓圈和星號對齊第一行；按 Enter 仍是「完成」，不會插入斷行 | 倬回報：點進去看待辦，太長不會自動換列 |
 | v0.1.2 | 2026-11-10 | （本次） | 清單可以「設為預設清單」：長按清單或清單頁的編輯視窗裡按一下；之後沒指定清單時（語音總控、APP 內智慧清單、小工具）都新增到這個清單。先取消舊預設再設新的，符合雲端「每人一個預設」索引；網頁版會跟著同步 | 倬：語音新增待辦預設要放「※個人事務」，不要放「工作」 |
@@ -61,6 +62,8 @@
 15. [ ] v0.2.0 補回：在網頁版刪掉一筆待辦 → 手機「從備份檔補回」選剛才的備份 → 那筆回來、網頁版也看到
 16. [ ] v0.2.0 Log：「問題排查紀錄 › 存成檔案」存到下載；「分享 Log」傳到 LINE／雲端硬碟；內容有提醒與同步紀錄、沒有待辦標題
 12. [ ] 長按「※個人事務」→ 按「設為預設清單」→ 對語音總控說「待辦事項新增測試」→ 加到 ※個人事務；網頁版也看到 ※個人事務 排到最上面
+17. [ ] v0.3.0 傳給 Claude：設定頁「問題排查紀錄」按「傳給 Claude」→ Toast 顯示檔名 → 備份資料夾（`Documents/HoonsorBackup/Todo/` 或自選資料夾）出現 `Todo-log-*.txt` 並同步到 Dropbox
+18. [ ] v0.3.0 語音：對語音總控說「把待辦事項的 Log 傳上去」→ 唸出已傳上去、資料夾出現新檔
 
 ## 已知問題
 - 模擬器（API 37）以 LAB 預覽模式驗證過：我的一天（空狀態與分段）、清單總覽、工作清單分段、詳細頁、完成重複待辦產生下一次、多選＋刪除＋復原、小工具切換清單與打勾、測試通知、語音總控掃描到 5 個動作並能呼叫。**登入、同步、Realtime、精準提醒實際響鈴尚未在裝置上驗證**（需要 Supabase 後台設定與倬的信箱）
@@ -80,6 +83,14 @@
 - [ ] SortKey 字串排序鍵｜domain/Rules.kt｜拖曳排序通用
 
 ## 交接紀錄
+### 2026-12-06／電腦 A（Claude 子代理，worktree `D:\dev\wt\APK-Todo-logkit`，分支 `feat/log-upload`）
+- 完成：android-logkit 1.0.0 → 1.1.0（HLog.java、HLogTest.kt 直接覆蓋，專案原本沒改過 HLog）；`ui/BackupLogCards.kt` 的 LogCard 加「傳給 Claude」主要按鈕（進行中顯示整理中，完成後顯示檔名）、上傳狀態與位置、「自動傳」開關（沿用本頁的藥丸開關樣式）；`log_upload` 語音動作（`agent/TodoAgent.kt`，同步呼叫 `HLog.upload(REASON_VOICE)`，timeoutMs 15 秒，不需登入）；manifest 與 AGENT_API.md 同步；appVersion 0.3.0
+- 決定＋原因：execute 已在 SDK 背景執行緒，所以同步呼叫 upload；log_upload 放在登入檢查之前，因為出問題時常常就是登不進去，更需要能傳 Log；Log 不含待辦內容，走備份資料夾不涉及個資
+- 放棄＋原因：自己寫上傳雲端的程式（方案 A 決定用既有備份資料夾＋Dropsync）
+- 未完成：未 push、未合併、未打 tag；未在模擬器或實機驗證；語音總控 MANUAL.md 由主線統一更新（正式版「待辦事項」`tw.hoonsor.todo`）；本次 git fetch 因網路無法連 github.com 失敗，分支是從本機的 origin/main（25ae31d）開的
+- 下一步：主線驗證後合併 feat/log-upload、打 tag v0.3.0 發版
+- 環境注意：沒有新增環境變數或套件；改 Agent API 後 manifest 用 `UPDATE_MANIFEST=1 gradlew testProdDebugUnitTest` 產生
+
 ### 2026-12-05／電腦 A（Claude 子代理，worktree `D:\dev\wt\APK-Todo-logkit`，分支 `feat/logkit-backup`）
 - 完成：安裝 android-auto-backup 1.1.0、android-logkit 1.0.0；`data/TodoBackup.kt`（格式、TodoBackupSource）、`Repository.restoreBackup`、`TodoDao.allSteps`、`ui/BackupLogCards.kt`（每日自動備份卡、問題排查紀錄卡）放在設定頁 API 測試台之前；全 APP 記錄點；appVersion 0.2.0；TodoBackupTest 4 項
 - 決定＋原因：

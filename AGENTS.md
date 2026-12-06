@@ -50,7 +50,7 @@ app/src/main/java/
 
 ## 共用模組（hoonsor-kit，勿直接改，改模組庫 `D:\01-Project\44-共用模組庫`）
 - `tw/hoonsor/backup/`（android-auto-backup 1.1.0）：每日自動備份、自選資料夾。來源 `data/TodoBackup.kt` 的 `TodoBackupSource`（appName `Todo`／`Todo-LAB`、json）；格式是 Supabase 列（`Mapping.*Row`）依 id 排序、不寫匯出時間、不放 `serverUpdatedAt`（輸出可重現，TodoBackupTest 驗）。還原是 `Repository.restoreBackup`：只補回沒有或已刪除的，不覆寫
-- `tw/hoonsor/log/`（android-logkit 1.0.0）：`App.onCreate` 第一行 `HLog.init`（`Todo`／`Todo-LAB`），設定頁 `ui/BackupLogCards.kt` 的 `LogCard`
+- `tw/hoonsor/log/`（android-logkit 1.1.0）：`App.onCreate` 第一行 `HLog.init`（`Todo`／`Todo-LAB`），設定頁 `ui/BackupLogCards.kt` 的 `LogCard`（v0.3.0 起有「傳給 Claude」＋自動上傳開關）；語音動作 `log_upload` 在 `agent/TodoAgent.kt`（不需登入，timeoutMs 15 秒）
 
 ## Log 規則（android-logkit）
 - 用 `HLog.i/w/e(tag, msg[, e])`，不要用 `android.util.Log`（HLog 會鏡像到 logcat，標籤 `H/<tag>`）

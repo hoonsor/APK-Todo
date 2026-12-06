@@ -182,6 +182,8 @@ fun LogCard() {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val status = remember(tick, busy) { HLog.statusText(ctx) }
+    val uploadStatus = remember(tick, busy) { HLog.uploadStatusText(ctx) + "\n上傳到：" + HLog.uploadFolderLabel(ctx) }
+    var auto by remember { mutableStateOf(HLog.isAutoUpload(ctx)) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         busy = true
@@ -198,8 +200,30 @@ fun LogCard() {
             color = C.muted, fontSize = 13.sp, lineHeight = 19.sp,
         )
         Text(status, color = C.muted, fontSize = 13.sp, lineHeight = 19.sp)
+        Text(uploadStatus, color = C.muted, fontSize = 13.sp, lineHeight = 19.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(if (busy) "整理中…" else "分享 Log", color = C.accent) {
+            PillButton(if (busy) "整理中…" else "傳給 Claude", color = C.onAccent, border = C.accent, bg = C.accent) {
+                if (busy) return@PillButton
+                busy = true
+                HLog.uploadAsync(ctx, HLog.REASON_MANUAL) { name, err ->
+                    (ctx as? Activity)?.runOnUiThread {
+                        busy = false
+                        tick++
+                        message = if (err == null) "已存成 $name，Dropsync 同步後 Claude 就能讀" else "上傳失敗：$err"
+                    }
+                }
+            }
+            PillButton(if (auto) "自動傳：開" else "自動傳：關", color = if (auto) C.ok else C.muted) {
+                auto = !auto
+                HLog.setAutoUpload(ctx, auto)
+            }
+        }
+        Text(
+            "「自動傳給 Claude」：每天一次，閃退或沒有回應後下次打開也會自動傳。存在跟每日備份同一個資料夾，只留最近 ${HLog.UPLOAD_KEEP} 份。",
+            color = C.muted, fontSize = 12.sp, lineHeight = 17.sp,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton("分享 Log") {
                 if (busy) return@PillButton
                 busy = true
                 background(ctx, { c ->

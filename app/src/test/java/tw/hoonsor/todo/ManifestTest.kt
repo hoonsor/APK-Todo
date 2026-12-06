@@ -19,7 +19,7 @@ class ManifestTest {
 
     @Test fun actionNamesFollowProtocol() {
         val names = TodoAgentCatalog.actions.map { it.getString("name") }
-        assertEquals(listOf("list_list", "todo_list", "todo_add", "todo_complete", "todo_delete"), names)
+        assertEquals(listOf("list_list", "todo_list", "todo_add", "todo_complete", "log_upload", "todo_delete"), names)
         // destructive 動作一定要有，而且不提供語音例句（只給 undo 用）
         assertEquals("destructive", TodoAgentCatalog.actions.first { it.getString("name") == "todo_delete" }.getString("risk"))
     }

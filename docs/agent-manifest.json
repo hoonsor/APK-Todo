@@ -143,6 +143,22 @@
       }
     },
     {
+      "examples": [
+        "把待辦事項的 Log 傳上去",
+        "待辦事項剛剛怪怪的，把紀錄傳給電腦",
+        "上傳待辦事項的 Log"
+      ],
+      "name": "log_upload",
+      "description": "把待辦事項的問題排查紀錄（Log）存到備份資料夾，Dropsync 同步後電腦上的 Claude 就能直接讀。",
+      "risk": "reversible",
+      "title": "傳 Log 給 Claude",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
       "examples": [],
       "name": "todo_delete",
       "description": "刪除一筆待辦。一律先確認。",

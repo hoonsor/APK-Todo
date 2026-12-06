@@ -9,6 +9,7 @@
 | todo_list | read | scope?: my_day／important／planned／all／list，list?: 清單名稱，includeDone?: false | 我今天有哪些待辦／工作清單還有什麼／這週有哪些要到期 | tasks[{id,title,list,due,important}]、total |
 | todo_add | reversible | title，list?（名稱，模糊比對；省略＝預設清單），due?（yyyy-MM-dd），remindAt?（yyyy-MM-ddTHH:mm），important?，myDay?，repeat?（daily／weekdays／weekly／monthly／yearly），note? | 待辦，明天下午三點前交人事月報／提醒我週五下午四點買牛奶，放日常清單／每週一早上九點開晨會，重要 | id、list；undo＝todo_delete |
 | todo_complete | reversible | id? 或 title（模糊比對），undone?: false | 交人事月報那件做完了／把買牛奶打勾／取消剛剛那件的完成 | id；多筆符合回 AMBIGUOUS（candidates）；undo＝todo_complete undone=true |
+| log_upload | reversible | — | 把待辦事項的 Log 傳上去／待辦事項剛剛怪怪的，把紀錄傳給電腦（v0.3.0 新增） | file（檔名）；不需登入；timeoutMs 15 秒；失敗回 INTERNAL |
 | todo_delete | destructive | id | （只給 undo 用，不提供語音例句） | — |
 
 summary 範例（會被直接唸出）：
