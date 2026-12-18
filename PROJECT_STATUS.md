@@ -1,6 +1,6 @@
 # PROJECT_STATUS — 待辦事項（APK-Todo）
 
-- 目前版本：v0.3.0（傳給 Claude＋語音動作 log_upload，分支 feat/log-upload，未合併未發版）；v0.2.0（每日自動備份＋自選資料夾＋問題排查紀錄；分支 feat/logkit-backup，尚未合併、尚未發版）；v0.1.3 程式已 commit，尚未推 tag；v0.1.2 已推 tag
+- 目前版本：v0.4.0（android-auto-backup 1.2.0：桌面儀表板一鍵備份入口 BackupTriggerProvider，已合併 main，未打 v0.4.0 發版 tag）；v0.3.0（傳給 Claude＋語音動作 log_upload，已在 main）；v0.2.0（每日自動備份＋自選資料夾＋問題排查紀錄；分支 feat/logkit-backup，尚未合併、尚未發版）；v0.1.3 程式已 commit，尚未推 tag；v0.1.2 已推 tag
 - 程式碼：`D:\dev\APK-Todo`；專案資料夾 `D:\01-Project\57-待辦事項`（CODE_LOCATION.txt 指過來）
 - 套件：`tw.hoonsor.todo`（LAB：`tw.hoonsor.todo.lab`）
 - 後端：Supabase 專案 Raphael_Evaluation（`nhjyucwvqdkihklbaleo`，東京），表 `todo_members`、`todo_lists`、`todo_tasks`、`todo_steps`
@@ -38,6 +38,7 @@
 ## 版本歷程
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v0.4.0 | 2026-12-19 | feat/v0.4.0-backup-trigger | android-auto-backup 1.1.0 → 1.2.0（kit-add -Update，新增 `tw/hoonsor/backup/BackupTriggerProvider.java`）；manifest 加 provider `${applicationId}.hoonsorbackup`（AGENT signature 權限、action `tw.hoonsor.backup.TRIGGER`），同簽章 App 用 `run`／`status` 叫本 App 立即備份、回報狀態 | 桌面（108 號 HoonsorLauncher）儀表板要一鍵叫倬所有自己的 App 備份 |
 | v0.3.0 | 2026-12-06 | feat/log-upload | android-logkit 升 1.1.0；設定頁「傳給 Claude」（寫進備份資料夾、只留 5 份）、上傳狀態、「自動傳」開關（每天一次＋閃退後）；Agent API 新增 log_upload（共 6 個動作） | 倬要省掉手機匯出→傳電腦→貼給 Claude 的步驟 |
 | v0.2.0 | 2026-12-05 | feat/logkit-backup | 每日自動備份（hoonsor-kit android-auto-backup 1.1.0）：清單、待辦、步驟存 JSON 到 Documents/HoonsorBackup/Todo/ 或自選資料夾，設定頁開關、狀態、立即備份、選擇備份資料夾、改回預設、從備份檔補回（只補沒有或已刪除的，走 outbox 同步）。問題排查紀錄（android-logkit 1.0.0）：提醒排程與觸發、通知、同步、Supabase 錯誤、小工具、Agent API 動作，設定頁分享 Log／存成檔案／清除 | 倬要求每個 APP 都有每日自動備份、備份資料夾可自選，並能一鍵匯出 Log 給 AI 排查 |
 | v0.1.3 | 2026-11-18 | 見 git log | 詳細頁的待辦標題與步驟太長會自動換行（原本單行、超出看不到）；圓圈和星號對齊第一行；按 Enter 仍是「完成」，不會插入斷行 | 倬回報：點進去看待辦，太長不會自動換列 |
@@ -83,6 +84,14 @@
 - [ ] SortKey 字串排序鍵｜domain/Rules.kt｜拖曳排序通用
 
 ## 交接紀錄
+### 2026-12-19／電腦 A（Claude 子代理，分支 `feat/v0.4.0-backup-trigger`）
+- 完成：v0.4.0：android-auto-backup 1.1.0 → 1.2.0（`kit-add.ps1 -Update`，只新增 `BackupTriggerProvider.java`，沒有略過檔案）；manifest 加 provider `${applicationId}.hoonsorbackup`（`tw.hoonsor.permission.AGENT`，action `tw.hoonsor.backup.TRIGGER`），讓桌面（108 號）儀表板一鍵叫本 App 備份（`run`）、讀狀態（`status`）；AGENT signature 權限原本就有，沒另加；README「自動備份」加一句
+- 驗證：本機 `:app:testProdDebugUnitTest :app:assembleProdDebug :app:assembleRelease` 成功（51 個測試全過）；合併後的 manifest 確認 prod／LAB 的 authority 分別是 `tw.hoonsor.todo.hoonsorbackup`、`tw.hoonsor.todo.lab.hoonsorbackup`。第一次編譯因電腦 A 同時有多個 Gradle 在跑、記憶體不足 JVM 當掉，重跑成功（崩潰紀錄移到 `_trash/`）
+- 決定＋原因：一鍵備份走模組的 `runOnce`，內容與每日自動備份相同；沒登入時備份內容是空的，和每日備份一樣
+- 未驗證：沒有在模擬器或實機用桌面儀表板實際呼叫 `run`／`status`（要等 108 號儀表板版本裝上後一起測）
+- 下一步：裝新版後在桌面儀表板按「一鍵備份」，確認 `Documents/HoonsorBackup/Todo/` 出現新檔或顯示「內容沒變」；要發版再打 `v0.4.0` tag
+- 環境注意：沒有新增環境變數或套件
+
 ### 2026-12-06／電腦 A（Claude 子代理，worktree `D:\dev\wt\APK-Todo-logkit`，分支 `feat/log-upload`）
 - 完成：android-logkit 1.0.0 → 1.1.0（HLog.java、HLogTest.kt 直接覆蓋，專案原本沒改過 HLog）；`ui/BackupLogCards.kt` 的 LogCard 加「傳給 Claude」主要按鈕（進行中顯示整理中，完成後顯示檔名）、上傳狀態與位置、「自動傳」開關（沿用本頁的藥丸開關樣式）；`log_upload` 語音動作（`agent/TodoAgent.kt`，同步呼叫 `HLog.upload(REASON_VOICE)`，timeoutMs 15 秒，不需登入）；manifest 與 AGENT_API.md 同步；appVersion 0.3.0
 - 決定＋原因：execute 已在 SDK 背景執行緒，所以同步呼叫 upload；log_upload 放在登入檢查之前，因為出問題時常常就是登不進去，更需要能傳 Log；Log 不含待辦內容，走備份資料夾不涉及個資
