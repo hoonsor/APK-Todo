@@ -38,6 +38,7 @@
 ## 版本歷程
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v0.5.0 | 2026-12-24 | kit/backup-1.3.0 | 共用模組升級：android-auto-backup 1.3.0、android-logkit 1.2.0（kit-add -Force，原檔未改）。桌面「App 備份位置」可以一次把這個 App 的備份改到統一資料夾；App 沒在跑時被叫起來備份不再失敗；「傳給 Claude」的 Log 跟著寫進同一個子資料夾 | 倬要從桌面統一管理各 App 的備份位置（108 號 v0.24.0） |
 | v0.4.0 | 2026-12-19 | feat/v0.4.0-backup-trigger | android-auto-backup 1.1.0 → 1.2.0（kit-add -Update，新增 `tw/hoonsor/backup/BackupTriggerProvider.java`）；manifest 加 provider `${applicationId}.hoonsorbackup`（AGENT signature 權限、action `tw.hoonsor.backup.TRIGGER`），同簽章 App 用 `run`／`status` 叫本 App 立即備份、回報狀態 | 桌面（108 號 HoonsorLauncher）儀表板要一鍵叫倬所有自己的 App 備份 |
 | v0.3.0 | 2026-12-06 | feat/log-upload | android-logkit 升 1.1.0；設定頁「傳給 Claude」（寫進備份資料夾、只留 5 份）、上傳狀態、「自動傳」開關（每天一次＋閃退後）；Agent API 新增 log_upload（共 6 個動作） | 倬要省掉手機匯出→傳電腦→貼給 Claude 的步驟 |
 | v0.2.0 | 2026-12-05 | feat/logkit-backup | 每日自動備份（hoonsor-kit android-auto-backup 1.1.0）：清單、待辦、步驟存 JSON 到 Documents/HoonsorBackup/Todo/ 或自選資料夾，設定頁開關、狀態、立即備份、選擇備份資料夾、改回預設、從備份檔補回（只補沒有或已刪除的，走 outbox 同步）。問題排查紀錄（android-logkit 1.0.0）：提醒排程與觸發、通知、同步、Supabase 錯誤、小工具、Agent API 動作，設定頁分享 Log／存成檔案／清除 | 倬要求每個 APP 都有每日自動備份、備份資料夾可自選，並能一鍵匯出 Log 給 AI 排查 |
@@ -84,6 +85,13 @@
 - [ ] SortKey 字串排序鍵｜domain/Rules.kt｜拖曳排序通用
 
 ## 交接紀錄
+### 2026-12-24／電腦 A（v0.5.0 共用模組升級，由 108 號桌面對話處理）
+- 完成：共用模組升級：android-auto-backup 1.3.0、android-logkit 1.2.0（kit-add -Force，原檔未改）。桌面「App 備份位置」可以一次把這個 App 的備份改到統一資料夾；App 沒在跑時被叫起來備份不再失敗；「傳給 Claude」的 Log 跟著寫進同一個子資料夾
+- 決定＋原因：次版本號＋1，沿用上次升模組的做法
+- 驗證：本機單元測試 51 項全過、正式版編譯通過（版號調整前跑的，版號改後由 CI 再跑）；桌面叫它換位置的流程用待辦在模擬器驗過，這個 App 本身沒個別實測
+- 未完成／下一步：實機確認：桌面設定 › App 備份位置，選統一資料夾、勾選這個 App、按「改到統一資料夾」，這一列變成 ✓
+- 環境：用工作樹從 origin/main 開 kit/backup-1.3.0 分支合併，沒動到其他分支；合併前標籤 pre-merge-v0.5.0
+
 ### 2026-12-19／電腦 A（Claude 子代理，分支 `feat/v0.4.0-backup-trigger`）
 - 完成：v0.4.0：android-auto-backup 1.1.0 → 1.2.0（`kit-add.ps1 -Update`，只新增 `BackupTriggerProvider.java`，沒有略過檔案）；manifest 加 provider `${applicationId}.hoonsorbackup`（`tw.hoonsor.permission.AGENT`，action `tw.hoonsor.backup.TRIGGER`），讓桌面（108 號）儀表板一鍵叫本 App 備份（`run`）、讀狀態（`status`）；AGENT signature 權限原本就有，沒另加；README「自動備份」加一句
 - 驗證：本機 `:app:testProdDebugUnitTest :app:assembleProdDebug :app:assembleRelease` 成功（51 個測試全過）；合併後的 manifest 確認 prod／LAB 的 authority 分別是 `tw.hoonsor.todo.hoonsorbackup`、`tw.hoonsor.todo.lab.hoonsorbackup`。第一次編譯因電腦 A 同時有多個 Gradle 在跑、記憶體不足 JVM 當掉，重跑成功（崩潰紀錄移到 `_trash/`）
