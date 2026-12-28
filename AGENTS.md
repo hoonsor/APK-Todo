@@ -83,6 +83,10 @@ app/src/main/java/
 - **Ask**：改資料表（新增 migration）、刪資料、對外公開 repo、改套件名、換簽章
 - **Never**：在 APP 裡放 service role key；實體刪除資料（一律軟刪除）；用 `--force` push
 
+## 小工具預覽圖（2026-12-28 倬要求，必做）
+
+每個桌面小工具（含之後新增的）都要有 `android:previewImage`（PNG，小工具真正的樣子、虛構資料），並保留或補上 `android:previewLayout`。倬的桌面只讀 `previewImage`，沒有就只顯示 APP 圖示。外觀改了要同一版重產。完整規則與做法：`D:\01-Project\36-Claude使用流程改善\skills\hoonsor-android-app\SKILL.md`「桌面小工具」。
+
 ## 編譯與發布：GitHub Actions 不能用時改用本機（2026-12-20）
 
 - GitHub Actions 不能用（額度用完、CI 壞掉或被擋）時，不要乾等 CI，直接在本機編譯，也可以發布：

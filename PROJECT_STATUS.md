@@ -73,6 +73,7 @@
 - 網頁版尚未開始
 
 ## 下一步
+- [ ] AI（下一版一起做）：補桌面小工具預覽圖。`todo_widget_info` 沒有 previewImage 與 previewLayout；規則見 AGENTS.md「小工具預覽圖」（2026-12-28 倬要求）
 0. `v0.1.1` 已正式發版（2026-11-10，倬手機實測緊湊版 OK）；用 Obtainium 更新後，繼續實機驗證第 7 項的其餘項目
 1. 倬執行 `setup-hoonsor-signing.ps1` → 重跑 CI（Actions 頁按 Re-run，或推一個 commit）
 2. 倬完成 Supabase 後台設定 → 登入 → Claude 加入 todo_members → 實機驗證清單
