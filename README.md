@@ -48,7 +48,7 @@ Microsoft To Do 的替代品：自訂清單、我的一天、重要、到期日�
 - 登入權杖用 Android Keystore 加密，不進系統備份
 
 ### 自動備份與備份資料夾（v0.2.0）
-- 設定頁「每日自動備份」：每天把清單、待辦、步驟存一份 JSON 到手機的 `Documents/HoonsorBackup/Todo/`（LAB 版是 `Todo-LAB`），檔名例如 `Todo-20261205-0930.json`；用 Dropsync 把 `HoonsorBackup` 同步到 Dropbox。內容沒變就不另存，只留最近 7 份；登入權杖不備份。需要先登入、同步過，備份才有內容
+- 設定頁「每日自動備份」：每天把清單、待辦、步驟存一份 JSON 到手機的 `Documents/HoonsorBackup/Todo/`（LAB 版是 `Todo-LAB`），檔名例如 `Todo-20261205-0930.json`；用 Dropsync 把 `HoonsorBackup` 同步到 Dropbox。內容沒變就不另存，超過 7 天自動刪、至少留最新 3 份；登入權杖不備份。需要先登入、同步過，備份才有內容
 - 「立即備份」馬上存一份；「已開啟／已關閉」切換每日自動備份
 - 桌面儀表板可以一鍵叫這個 App 備份（v0.4.0 起，android-auto-backup 1.2.0；只有同簽章的倬的 App 叫得動）
 - **選擇備份資料夾**：按「選擇備份資料夾」用系統選擇器挑任何資料夾（例如 Dropsync 同步的資料夾），之後都存到那裡；說明文字會顯示目前的資料夾；按「改回預設」回到 `Documents/HoonsorBackup/Todo/`

@@ -38,6 +38,7 @@
 ## 版本歷程
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v0.5.1 | 2026-12-28 | — | 共用模組 android-auto-backup 1.4.0：上一份備份檔不見時會重存（不再假成功）、備份資料夾被刪會重建、超過 7 天的舊備份自動刪但至少留最新 3 份 | 倬 2026-12-28 清空統一備份資料夾後按桌面一鍵備份，顯示 15 個完成但資料夾只有 5 個 App 有檔案：舊模組只比內容雜湊、不檢查上一份還在不在 |
 | v0.5.0 | 2026-12-24 | kit/backup-1.3.0 | 共用模組升級：android-auto-backup 1.3.0、android-logkit 1.2.0（kit-add -Force，原檔未改）。桌面「App 備份位置」可以一次把這個 App 的備份改到統一資料夾；App 沒在跑時被叫起來備份不再失敗；「傳給 Claude」的 Log 跟著寫進同一個子資料夾 | 倬要從桌面統一管理各 App 的備份位置（108 號 v0.24.0） |
 | v0.4.0 | 2026-12-19 | feat/v0.4.0-backup-trigger | android-auto-backup 1.1.0 → 1.2.0（kit-add -Update，新增 `tw/hoonsor/backup/BackupTriggerProvider.java`）；manifest 加 provider `${applicationId}.hoonsorbackup`（AGENT signature 權限、action `tw.hoonsor.backup.TRIGGER`），同簽章 App 用 `run`／`status` 叫本 App 立即備份、回報狀態 | 桌面（108 號 HoonsorLauncher）儀表板要一鍵叫倬所有自己的 App 備份 |
 | v0.3.0 | 2026-12-06 | feat/log-upload | android-logkit 升 1.1.0；設定頁「傳給 Claude」（寫進備份資料夾、只留 5 份）、上傳狀態、「自動傳」開關（每天一次＋閃退後）；Agent API 新增 log_upload（共 6 個動作） | 倬要省掉手機匯出→傳電腦→貼給 Claude 的步驟 |
@@ -85,6 +86,13 @@
 - [ ] SortKey 字串排序鍵｜domain/Rules.kt｜拖曳排序通用
 
 ## 交接紀錄
+### 2026/12/28／電腦 A（v0.5.1 備份模組 1.4.0）
+- 完成：共用模組 android-auto-backup 1.4.0：上一份備份檔不見時會重存（不再假成功）、備份資料夾被刪會重建、超過 7 天的舊備份自動刪但至少留最新 3 份。
+- 原因：倬 2026-12-28 清空統一備份資料夾後按桌面一鍵備份，顯示 15 個完成但資料夾只有 5 個 App 有檔案：舊模組只比內容雜湊、不檢查上一份還在不在。
+- 決定：清除規則是倬選的「超過 7 天就刪，至少留最新 3 份」（上限仍是 7 份）；不全刪是因為很少改資料的 App 會一份都不剩。
+- 驗證：模擬器（桌面 debug 版）重現舊版假成功，1.4.0 在「資料夾清空／子資料夾被刪／選的資料夾整個被刪」都會重存，過期清除只動自己的檔；單元測試與編譯由 CI 跑。未驗證：OPPO 實機。
+- 下一步：倬更新後在桌面按一次一鍵備份，確認每個 App 的子資料夾都有檔案。
+
 ### 2026-12-24／電腦 A（v0.5.0 共用模組升級，由 108 號桌面對話處理）
 - 完成：共用模組升級：android-auto-backup 1.3.0、android-logkit 1.2.0（kit-add -Force，原檔未改）。桌面「App 備份位置」可以一次把這個 App 的備份改到統一資料夾；App 沒在跑時被叫起來備份不再失敗；「傳給 Claude」的 Log 跟著寫進同一個子資料夾
 - 決定＋原因：次版本號＋1，沿用上次升模組的做法

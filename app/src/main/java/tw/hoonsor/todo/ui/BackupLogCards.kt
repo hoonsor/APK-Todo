@@ -93,7 +93,7 @@ fun AutoBackupCard() {
 
     SectionBox("每日自動備份", if (!on) null else AutoBackup.lastError(ctx) == null) {
         Text(
-            "每天把清單、待辦與步驟存一份到 $folder，用 Dropsync 同步到 Dropbox。內容沒變就不另存，只留最近 ${AutoBackup.KEEP} 份；登入權杖不備份。",
+            "每天把清單、待辦與步驟存一份到 $folder，用 Dropsync 同步到 Dropbox。內容沒變就不另存，${AutoBackup.KEEP_RULE}；登入權杖不備份。",
             color = C.muted, fontSize = 13.sp, lineHeight = 19.sp,
         )
         Text(status, color = C.muted, fontSize = 13.sp, lineHeight = 19.sp)
