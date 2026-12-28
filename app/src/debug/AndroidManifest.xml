@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 只在 debug 版：產生桌面小工具預覽圖（見 AGENTS.md「小工具預覽圖」），不會進發布版 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="tw.hoonsor.todo.dev.WidgetPreviewActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+    <instrumentation
+        android:name="tw.hoonsor.todo.dev.WidgetPreviewRenderer"
+        android:targetPackage="${applicationId}" />
+</manifest>

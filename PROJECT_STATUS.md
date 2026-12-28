@@ -38,6 +38,7 @@
 ## 版本歷程
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v0.5.2 | 2026-12-29 | — | 小工具預覽圖：`todo_widget_info` 都補上 previewImage 與 previewLayout | 倬 2026-12-28「現在補上」：桌面的「新增小工具」只顯示 APP 圖示，分不出是哪一個小工具 |
 | v0.5.1 | 2026-12-28 | — | 共用模組 android-auto-backup 1.4.0：上一份備份檔不見時會重存（不再假成功）、備份資料夾被刪會重建、超過 7 天的舊備份自動刪但至少留最新 3 份 | 倬 2026-12-28 清空統一備份資料夾後按桌面一鍵備份，顯示 15 個完成但資料夾只有 5 個 App 有檔案：舊模組只比內容雜湊、不檢查上一份還在不在 |
 | v0.5.0 | 2026-12-24 | kit/backup-1.3.0 | 共用模組升級：android-auto-backup 1.3.0、android-logkit 1.2.0（kit-add -Force，原檔未改）。桌面「App 備份位置」可以一次把這個 App 的備份改到統一資料夾；App 沒在跑時被叫起來備份不再失敗；「傳給 Claude」的 Log 跟著寫進同一個子資料夾 | 倬要從桌面統一管理各 App 的備份位置（108 號 v0.24.0） |
 | v0.4.0 | 2026-12-19 | feat/v0.4.0-backup-trigger | android-auto-backup 1.1.0 → 1.2.0（kit-add -Update，新增 `tw/hoonsor/backup/BackupTriggerProvider.java`）；manifest 加 provider `${applicationId}.hoonsorbackup`（AGENT signature 權限、action `tw.hoonsor.backup.TRIGGER`），同簽章 App 用 `run`／`status` 叫本 App 立即備份、回報狀態 | 桌面（108 號 HoonsorLauncher）儀表板要一鍵叫倬所有自己的 App 備份 |
@@ -74,7 +75,7 @@
 - 網頁版尚未開始
 
 ## 下一步
-- [ ] AI（下一版一起做）：補桌面小工具預覽圖。`todo_widget_info` 沒有 previewImage 與 previewLayout；規則見 AGENTS.md「小工具預覽圖」（2026-12-28 倬要求）
+- [ ] 倬實機：更新到 v0.5.2 → 倬的桌面 → 新增小工具，看到小工具的樣子（不是 APP 圖示）就算成功
 0. `v0.1.1` 已正式發版（2026-11-10，倬手機實測緊湊版 OK）；用 Obtainium 更新後，繼續實機驗證第 7 項的其餘項目
 1. 倬執行 `setup-hoonsor-signing.ps1` → 重跑 CI（Actions 頁按 Re-run，或推一個 commit）
 2. 倬完成 Supabase 後台設定 → 登入 → Claude 加入 todo_members → 實機驗證清單
@@ -87,6 +88,13 @@
 - [ ] SortKey 字串排序鍵｜domain/Rules.kt｜拖曳排序通用
 
 ## 交接紀錄
+### 2026-12-29／電腦 A（v0.5.2 小工具預覽圖，由 42 號語音總控對話處理）
+- 完成：`todo_widget_info` 補上預覽圖；debug 專用產圖器、`WidgetPreviewImageTest`；真的小工具放上桌面正常。
+- 決定：小工具自己用虛構資料畫圖，不另外手刻版面，外觀才會和真的一樣；為此只把畫面函式拆出來，行為沒改。
+- 放棄：直接用軟體畫布畫（圓角不會裁切、清單是空的）→ 改用透明視窗＋`AppWidgetHostView` 截圖。
+- 驗證：單元測試 52 個全過；模擬器上「倬的桌面」0.22.1 的「新增小工具」頁看得到預覽圖。還沒在倬的手機上看。
+- 下一步：倬更新後看一眼（見「下一步」）。
+
 ### 2026/12/28／電腦 A（v0.5.1 備份模組 1.4.0）
 - 完成：共用模組 android-auto-backup 1.4.0：上一份備份檔不見時會重存（不再假成功）、備份資料夾被刪會重建、超過 7 天的舊備份自動刪但至少留最新 3 份。
 - 原因：倬 2026-12-28 清空統一備份資料夾後按桌面一鍵備份，顯示 15 個完成但資料夾只有 5 個 App 有檔案：舊模組只比內容雜湊、不檢查上一份還在不在。

@@ -101,7 +101,7 @@ class TodoWidget : GlanceAppWidget() {
     override val stateDefinition = PreferencesGlanceStateDefinition
 
     /** [accent]：這個清單在 APP 裡的顏色（標題、＋、今天到期），切換清單後跟著換 */
-    private data class Data(val key: ListKey, val title: String, val accent: Color, val open: List<TaskEntity>, val showLogin: Boolean, val today: LocalDate)
+    internal data class Data(val key: ListKey, val title: String, val accent: Color, val open: List<TaskEntity>, val showLogin: Boolean, val today: LocalDate)
 
     private suspend fun load(widgetId: Int): Data {
         val key = ListKey.parse(Graph.settings.widgetList(widgetId))
@@ -120,32 +120,38 @@ class TodoWidget : GlanceAppWidget() {
             val version = currentState<Preferences>()[VERSION] ?: 0L
             var data by remember { mutableStateOf(first) }
             LaunchedEffect(version) { data = load(widgetId) }
-            val (key, title, accent, open, showLogin, today) = data
-            GColumn(
-                GlanceModifier.gFillMaxSize().gBackground(ColorProvider(C.panel)).cornerRadius(22.dp).gPadding(start = 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-            ) {
-                // 標題列（仿 Microsoft To Do）：標誌、清單名稱⌄、件數 … 重新整理、新增、設定
-                GRow(GlanceModifier.gFillMaxWidth(), verticalAlignment = GAlignment.CenterVertically) {
-                    IconButton(R.drawable.ic_w_logo, "打開待辦事項", accent, actionStartActivity(homeIntent(context)), iconSize = 22.dp)
-                    GRow(
-                        GlanceModifier.defaultWeight().gPadding(start = 2.dp, top = 6.dp, bottom = 6.dp, end = 4.dp)
-                            .clickable(actionStartActivity(WidgetSheetActivity.intent(context, widgetId, WidgetSheetActivity.MODE_LISTS))),
-                        verticalAlignment = GAlignment.CenterVertically,
-                    ) {
-                        GText(title, maxLines = 1, style = TextStyle(color = ColorProvider(accent), fontSize = 16.sp, fontWeight = FontWeight.Bold))
-                        Image(ImageProvider(R.drawable.ic_w_chevron), "切換清單", GlanceModifier.gSize(18.dp).gPadding(start = 4.dp), colorFilter = ColorFilter.tint(ColorProvider(C.text)))
-                        if (open.isNotEmpty()) GText(open.size.toString(), style = TextStyle(color = ColorProvider(C.muted), fontSize = 12.sp), modifier = GlanceModifier.gPadding(start = 4.dp))
-                    }
-                    IconButton(R.drawable.ic_w_refresh, "重新整理", C.text, actionRunCallback<RefreshAction>())
-                    IconButton(R.drawable.ic_plus, "新增工作", C.text, actionStartActivity(WidgetSheetActivity.intent(context, widgetId, WidgetSheetActivity.MODE_ADD)))
-                    IconButton(R.drawable.ic_w_settings, "設定", C.text, actionStartActivity(WidgetSheetActivity.intent(context, widgetId, WidgetSheetActivity.MODE_SETTINGS)))
+            Content(context, widgetId, data)
+        }
+    }
+
+    /** 整個小工具的畫面（只看 [data]，預覽圖產生器也用這個） */
+    @androidx.compose.runtime.Composable
+    internal fun Content(context: Context, widgetId: Int, data: Data) {
+        val (_, title, accent, open, showLogin, today) = data
+        GColumn(
+            GlanceModifier.gFillMaxSize().gBackground(ColorProvider(C.panel)).cornerRadius(22.dp).gPadding(start = 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+        ) {
+            // 標題列（仿 Microsoft To Do）：標誌、清單名稱⌄、件數 … 重新整理、新增、設定
+            GRow(GlanceModifier.gFillMaxWidth(), verticalAlignment = GAlignment.CenterVertically) {
+                IconButton(R.drawable.ic_w_logo, "打開待辦事項", accent, actionStartActivity(homeIntent(context)), iconSize = 22.dp)
+                GRow(
+                    GlanceModifier.defaultWeight().gPadding(start = 2.dp, top = 6.dp, bottom = 6.dp, end = 4.dp)
+                        .clickable(actionStartActivity(WidgetSheetActivity.intent(context, widgetId, WidgetSheetActivity.MODE_LISTS))),
+                    verticalAlignment = GAlignment.CenterVertically,
+                ) {
+                    GText(title, maxLines = 1, style = TextStyle(color = ColorProvider(accent), fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                    Image(ImageProvider(R.drawable.ic_w_chevron), "切換清單", GlanceModifier.gSize(18.dp).gPadding(start = 4.dp), colorFilter = ColorFilter.tint(ColorProvider(C.text)))
+                    if (open.isNotEmpty()) GText(open.size.toString(), style = TextStyle(color = ColorProvider(C.muted), fontSize = 12.sp), modifier = GlanceModifier.gPadding(start = 4.dp))
                 }
-                when {
-                    showLogin -> Hint("打開待辦事項 APP 登入")
-                    open.isEmpty() -> Hint("這裡沒有未完成的待辦")
-                    else -> LazyColumn(GlanceModifier.gFillMaxSize()) {
-                        items(open, itemId = { it.id.hashCode().toLong() }) { t -> WidgetRow(context, t, today, accent, first = t.id == open.first().id) }
-                    }
+                IconButton(R.drawable.ic_w_refresh, "重新整理", C.text, actionRunCallback<RefreshAction>())
+                IconButton(R.drawable.ic_plus, "新增工作", C.text, actionStartActivity(WidgetSheetActivity.intent(context, widgetId, WidgetSheetActivity.MODE_ADD)))
+                IconButton(R.drawable.ic_w_settings, "設定", C.text, actionStartActivity(WidgetSheetActivity.intent(context, widgetId, WidgetSheetActivity.MODE_SETTINGS)))
+            }
+            when {
+                showLogin -> Hint("打開待辦事項 APP 登入")
+                open.isEmpty() -> Hint("這裡沒有未完成的待辦")
+                else -> LazyColumn(GlanceModifier.gFillMaxSize()) {
+                    items(open, itemId = { it.id.hashCode().toLong() }) { t -> WidgetRow(context, t, today, accent, first = t.id == open.first().id) }
                 }
             }
         }

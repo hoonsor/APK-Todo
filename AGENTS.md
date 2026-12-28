@@ -87,6 +87,15 @@ app/src/main/java/
 
 每個桌面小工具（含之後新增的）都要有 `android:previewImage`（PNG，小工具真正的樣子、虛構資料），並保留或補上 `android:previewLayout`。倬的桌面只讀 `previewImage`，沒有就只顯示 APP 圖示。外觀改了要同一版重產。完整規則與做法：`D:\01-Project\36-Claude使用流程改善\skills\hoonsor-android-app\SKILL.md`「桌面小工具」。
 
+重產預覽圖（只在 debug 版，會用虛構資料讓小工具自己畫，不動真實資料）：
+```
+gradlew :app:assembleProdDebug   # 裝到模擬器（API 31 以上）後：
+adb shell am instrument -w tw.hoonsor.todo/tw.hoonsor.todo.dev.WidgetPreviewRenderer
+adb pull /sdcard/Android/data/tw.hoonsor.todo/files/<名稱>.png app/src/main/res/drawable-xxhdpi/
+```
+- 新增小工具：在 `app/src/debug/java/…/dev/WidgetPreviewRenderer.kt` 的 `shots()` 加一筆；`previewLayout` 用 `<圖名>_layout.xml`（直接顯示那張 PNG）。
+- `WidgetPreviewImageTest` 會擋下沒有預覽圖的小工具。
+
 ## 編譯與發布：GitHub Actions 不能用時改用本機（2026-12-20）
 
 - GitHub Actions 不能用（額度用完、CI 壞掉或被擋）時，不要乾等 CI，直接在本機編譯，也可以發布：
